@@ -1,0 +1,68 @@
+name: Build TrafficMonitor Plugin (MSVC)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            cmake_arch: x64
+          - arch: x86
+            cmake_arch: Win32
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (${{ matrix.arch }})
+        run: cmake -B build-${{ matrix.arch }} -G "Visual Studio 17 2022" -A ${{ matrix.cmake_arch }}
+
+      - name: Build Release (${{ matrix.arch }})
+        run: cmake --build build-${{ matrix.arch }} --config Release
+
+      - name: Prepare Output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/${{ matrix.arch }}
+          Copy-Item build-${{ matrix.arch }}/Release/QQMemorySync.dll dist/${{ matrix.arch }}/QQMemorySync.dll
+          Copy-Item QQMemorySync.ini.example dist/${{ matrix.arch }}/QQMemorySync.ini.example
+
+      - name: Upload Artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: QQMemorySync-${{ matrix.arch }}
+          path: dist/${{ matrix.arch }}/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - name: Download Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Package Zip Files
+        shell: pwsh
+        run: |
+          Compress-Archive -Path release-assets/QQMemorySync-x64/* -DestinationPath QQMemorySync-x64.zip -Force
+          Compress-Archive -Path release-assets/QQMemorySync-x86/* -DestinationPath QQMemorySync-x86.zip -Force
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            QQMemorySync-x64.zip
+            QQMemorySync-x86.zip
+            release-assets/QQMemorySync-x64/QQMemorySync.dll
