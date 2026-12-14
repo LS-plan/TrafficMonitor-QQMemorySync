@@ -19,4 +19,4 @@ if(MSVC)
     target_compile_options(QQMemorySync PRIVATE /utf-8 /W4)
 endif()
 
-target_link_libraries(QQMemorySync PRIVATE shell32)
+target_link_libraries(QQMemorySync PRIVATE user32 gdi32 shell32 advapi32)

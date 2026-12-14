@@ -4,3 +4,4 @@ SyncBatPath=D:\Documents\QQChatExporter\scripts\sync_now.bat
 StatusJsonPath=D:\Documents\QQChatExporter\scripts\sync_status.json
 QceUrl=http://127.0.0.1:40653/qce
 MemoryDir=D:\Documents\QQChatExporter\ai-memory
+LogFilePath=D:\Documents\QQChatExporter\scripts\sync.log
